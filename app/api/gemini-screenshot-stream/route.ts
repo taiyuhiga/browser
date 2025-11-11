@@ -8,6 +8,9 @@ export const runtime = 'nodejs';
 // セッションごとのインターバルを管理
 const screenshotIntervals = new Map<string, NodeJS.Timeout>();
 
+// セッションごとの最新スクリーンショットファイル名をキャッシュ（重複読み込みを防ぐ）
+const lastScreenshotFiles = new Map<string, string>();
+
 // Gemini Computer Useのスクリーンショットストリームエンドポイント（SSE）
 export async function GET(req: NextRequest) {
   const sessionId = req.nextUrl.searchParams.get('sessionId');
@@ -41,7 +44,7 @@ export async function GET(req: NextRequest) {
       const maxWaitAttempts = 60; // 30秒間待機（500ms × 60）
       let sessionFound = false;
       
-      // スクリーンショットを定期的に送信（500msごと）
+      // スクリーンショットを定期的に送信（200msごと - リアルタイム性向上）
       const interval = setInterval(async () => {
         try {
           const path = await import('path');
@@ -130,17 +133,32 @@ export async function GET(req: NextRequest) {
             if (pngFiles.length > 0) {
               // 最新のスクリーンショットを取得
               const latestFile = pngFiles[pngFiles.length - 1];
-              const filePath = path.join(outputDir, latestFile);
-              const buffer = await fs.readFile(filePath);
-              const base64 = `data:image/png;base64,${buffer.toString('base64')}`;
+              const lastFile = lastScreenshotFiles.get(sessionId);
               
-              // スクリーンショットを送信
-              send(JSON.stringify({
-                type: 'screenshot',
-                image: base64,
-                status: currentSession.status,
-                output: currentSession.output?.substring(0, 500),
-              }));
+              // 新しいファイルの場合のみ読み込む（パフォーマンス向上）
+              if (latestFile !== lastFile) {
+                const filePath = path.join(outputDir, latestFile);
+                const buffer = await fs.readFile(filePath);
+                const base64 = `data:image/png;base64,${buffer.toString('base64')}`;
+                
+                // キャッシュを更新
+                lastScreenshotFiles.set(sessionId, latestFile);
+                
+                // スクリーンショットを送信
+                send(JSON.stringify({
+                  type: 'screenshot',
+                  image: base64,
+                  status: currentSession.status,
+                  output: currentSession.output?.substring(0, 500),
+                }));
+              } else {
+                // ファイルが変わっていない場合でも、ステータス更新を送信（接続維持）
+                send(JSON.stringify({
+                  type: 'status',
+                  status: currentSession.status,
+                  output: currentSession.output?.substring(0, 500),
+                }));
+              }
             } else {
               // スクリーンショットがまだない場合
               send(JSON.stringify({
@@ -179,7 +197,7 @@ export async function GET(req: NextRequest) {
             message: error instanceof Error ? error.message : 'Failed to capture screenshot',
           }));
         }
-      }, 500); // 500msごとに更新
+      }, 200); // 200msごとに更新（リアルタイム性向上）
       
       screenshotIntervals.set(sessionId, interval);
       
@@ -188,6 +206,7 @@ export async function GET(req: NextRequest) {
         console.log(`📸 SSE connection closed for session ${sessionId}`);
         clearInterval(interval);
         screenshotIntervals.delete(sessionId);
+        lastScreenshotFiles.delete(sessionId); // キャッシュもクリア
         controller.close();
       });
     },

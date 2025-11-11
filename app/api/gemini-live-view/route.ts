@@ -229,11 +229,11 @@ export async function GET(req: NextRequest) {
               statusText.textContent = '🤖 AI実行中';
             }
             
-            // AIエージェントの出力を表示
-            if (data.output) {
-              agentOutput.style.display = 'block';
-              outputContent.textContent = data.output;
-            }
+            // AIエージェントの出力を表示（非表示）
+            // if (data.output) {
+            //   agentOutput.style.display = 'block';
+            //   outputContent.textContent = data.output;
+            // }
           } else if (data.type === 'status') {
             // ステータス更新のみ
             if (data.status === 'completed') {
@@ -252,10 +252,11 @@ export async function GET(req: NextRequest) {
               }
             }
             
-            if (data.output) {
-              agentOutput.style.display = 'block';
-              outputContent.textContent = data.output;
-            }
+            // AIエージェントログは非表示
+            // if (data.output) {
+            //   agentOutput.style.display = 'block';
+            //   outputContent.textContent = data.output;
+            // }
           } else if (data.type === 'completed') {
             // セッション完了
             statusText.textContent = '✅ 完了';
