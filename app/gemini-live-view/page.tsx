@@ -8,7 +8,6 @@ export default function GeminiLiveViewPage() {
   const sessionId = searchParams.get('sessionId');
   const [currentScreenshot, setCurrentScreenshot] = useState<string>('');
   const [status, setStatus] = useState<'loading' | 'running' | 'completed' | 'error'>('loading');
-  const [output, setOutput] = useState<string>('');
 
   useEffect(() => {
     if (!sessionId) return;
@@ -50,10 +49,6 @@ export default function GeminiLiveViewPage() {
               setCurrentScreenshot(data.image);
               setStatus(data.status || 'running');
               
-              if (data.output) {
-                setOutput(data.output);
-              }
-              
               // セッションが完了またはエラーの場合
               if (data.status === 'completed' || data.status === 'error') {
                 setStatus(data.status);
@@ -61,18 +56,10 @@ export default function GeminiLiveViewPage() {
                   eventSource.close();
                 }
               }
-          } else if (data.type === 'status') {
+            } else if (data.type === 'status') {
             // ステータス更新のみ
             const statusValue = data.status || 'running';
             setStatus(statusValue === 'waiting' ? 'loading' : statusValue);
-            
-            if (data.message) {
-              setOutput(prev => prev ? prev + '\n' + data.message : data.message);
-            }
-            
-            if (data.output) {
-              setOutput(data.output);
-            }
             
             if (data.status === 'completed' || data.status === 'error') {
               setStatus(data.status);
@@ -80,7 +67,7 @@ export default function GeminiLiveViewPage() {
                 eventSource.close();
               }
             }
-            } else if (data.type === 'completed') {
+          } else if (data.type === 'completed') {
               // セッション完了
               setStatus('completed');
               if (eventSource) {
@@ -89,7 +76,6 @@ export default function GeminiLiveViewPage() {
             } else if (data.type === 'error') {
               console.error('SSE error:', data.message);
               setStatus('error');
-              setOutput(prev => prev + '\n\nエラー: ' + (data.message || 'Unknown error'));
             }
           } catch (error) {
             console.error('Error parsing SSE message:', error);
@@ -112,7 +98,6 @@ export default function GeminiLiveViewPage() {
             if (reconnectAttempts >= maxReconnectAttempts) {
               console.error('Max reconnect attempts reached. Stopping reconnection.');
               setStatus('error');
-              setOutput(prev => prev + '\n\n⚠️ セッションが見つかりません。セッションが終了したか、まだ開始されていません。');
               if (eventSource) {
                 eventSource.close();
               }
@@ -142,11 +127,10 @@ export default function GeminiLiveViewPage() {
             }
           }
         };
-      } catch (error) {
-        console.error('Failed to create EventSource:', error);
-        setStatus('error');
-        setOutput(prev => prev + '\n\nエラー: EventSourceの作成に失敗しました');
-      }
+          } catch (error) {
+            console.error('Failed to create EventSource:', error);
+            setStatus('error');
+          }
     };
     
     // SSE接続を開始
@@ -226,14 +210,6 @@ export default function GeminiLiveViewPage() {
           </div>
         )}
       </div>
-
-      {/* Agent Output */}
-      {output && (
-        <div className="absolute top-16 right-5 max-w-xs bg-white/95 backdrop-blur-sm p-3 rounded-lg shadow-lg text-xs max-h-[calc(100vh-200px)] overflow-y-auto">
-          <div className="font-semibold mb-2 text-gray-800">🤖 AIエージェントログ</div>
-          <div className="font-mono text-gray-600 whitespace-pre-wrap">{output}</div>
-        </div>
-      )}
 
       {/* Session Info */}
       <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 bg-black/80 text-white px-4 py-2 rounded-full text-xs backdrop-blur-sm">

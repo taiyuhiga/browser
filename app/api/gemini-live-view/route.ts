@@ -120,19 +120,6 @@ export async function GET(req: NextRequest) {
       font-size: 12px;
       backdrop-filter: blur(10px);
     }
-    .agent-output {
-      position: absolute;
-      top: 60px;
-      right: 20px;
-      max-width: 300px;
-      background: rgba(255, 255, 255, 0.95);
-      padding: 12px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      font-size: 12px;
-      max-height: calc(100vh - 200px);
-      overflow-y: auto;
-    }
   </style>
 </head>
 <body>
@@ -158,11 +145,6 @@ export async function GET(req: NextRequest) {
     </div>
   </div>
 
-  <div class="agent-output" id="agent-output" style="display: none;">
-    <div style="font-weight: 600; margin-bottom: 8px;">🤖 AIエージェントログ</div>
-    <div id="output-content" style="font-family: monospace; font-size: 11px; color: #666;"></div>
-  </div>
-
   <div class="info">
     Session ID: ${sessionId}
   </div>
@@ -173,8 +155,6 @@ export async function GET(req: NextRequest) {
     const screenWrapper = document.querySelector('.screen-wrapper');
     const statusDot = document.getElementById('status-dot');
     const statusText = document.getElementById('status-text');
-    const agentOutput = document.getElementById('agent-output');
-    const outputContent = document.getElementById('output-content');
     
     let hasScreenshot = false;
     let eventSource = null;
@@ -228,12 +208,6 @@ export async function GET(req: NextRequest) {
             } else {
               statusText.textContent = '🤖 AI実行中';
             }
-            
-            // AIエージェントの出力を表示
-            if (data.output) {
-              agentOutput.style.display = 'block';
-              outputContent.textContent = data.output;
-            }
           } else if (data.type === 'status') {
             // ステータス更新のみ
             if (data.status === 'completed') {
@@ -250,11 +224,6 @@ export async function GET(req: NextRequest) {
               if (eventSource) {
                 eventSource.close();
               }
-            }
-            
-            if (data.output) {
-              agentOutput.style.display = 'block';
-              outputContent.textContent = data.output;
             }
           } else if (data.type === 'completed') {
             // セッション完了

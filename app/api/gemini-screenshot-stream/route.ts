@@ -179,7 +179,7 @@ export async function GET(req: NextRequest) {
             message: error instanceof Error ? error.message : 'Failed to capture screenshot',
           }));
         }
-      }, 500); // 500msごとに更新
+      }, 200); // 200msごとに更新（よりリアルタイムに）
       
       screenshotIntervals.set(sessionId, interval);
       
