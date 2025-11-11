@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import type { Message } from 'ai';
 import { ChevronDownIcon, ChevronUpIcon, CogIcon, CheckCircleIcon, ExclamationCircleIcon } from '@heroicons/react/24/solid';
 import { PuzzlePieceIcon } from '@heroicons/react/24/outline';
@@ -633,13 +633,39 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 }
               }
               
+              // 🔧 **Gemini Computer Useツールの結果を右側パネルで開く（Browserbaseと同じ方法）**
+              // gemini-computer-use または geminiComputerUseTool の両方を検出
+              const isGeminiComputerUse = toolState.toolName === 'gemini-computer-use' || 
+                                         toolState.toolName === 'geminiComputerUseTool' ||
+                                         toolState.toolName === 'geminiComputerUse';
+              
+              if (isGeminiComputerUse && tr.result?.sessionId && tr.result?.liveViewUrl && onBrowserbasePreview) {
+                console.log('[ChatMessage] 🚀 Gemini Computer Use detected, calling onBrowserbasePreview:', {
+                  toolName: toolState.toolName,
+                  sessionId: tr.result.sessionId,
+                  liveViewUrl: tr.result.liveViewUrl,
+                  replayUrl: tr.result.replayUrl
+                });
+                
+                // Browserbaseと同じ方法で右側パネルを開く
+                setTimeout(() => {
+                  onBrowserbasePreview({
+                    sessionId: tr.result.sessionId,
+                    replayUrl: tr.result.replayUrl || tr.result.liveViewUrl,
+                    liveViewUrl: tr.result.liveViewUrl,
+                    pageTitle: tr.result.pageTitle || '🤖 Gemini Computer Use - AIブラウザ自動化'
+                  });
+                }, 0);
+              }
+              
               // 🔧 **browser-sessionツール/browserSessionToolの結果を親コンポーネントに通知**
               if ((toolState.toolName === 'browser-session' || toolState.toolName === 'browserSessionTool') && tr.result?.sessionId && onBrowserAutomationDetected) {
                 console.log('[ChatMessage] 🌐 Browser session created, notifying parent:', {
                   toolName: toolState.toolName,
                   sessionId: tr.result.sessionId,
                   liveViewUrl: tr.result.liveViewUrl,
-                  replayUrl: tr.result.replayUrl
+                  replayUrl: tr.result.replayUrl,
+                  hasOnBrowserAutomationDetected: !!onBrowserAutomationDetected
                 });
                 
                 // 即座に親コンポーネントに通知
@@ -826,7 +852,11 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
               }
             }
             
-            const toolName = genericInv.toolName || (genericInv.function ? genericInv.function.name : 'unknown_tool');
+            let toolName = genericInv.toolName || (genericInv.function ? genericInv.function.name : 'unknown_tool');
+            // 🔧 **ツール名の正規化（geminiComputerUseTool → gemini-computer-use）**
+            if (toolName === 'geminiComputerUseTool' || toolName === 'geminiComputerUse') {
+              toolName = 'gemini-computer-use';
+            }
             const toolCallId = genericInv.toolCallId || genericInv.id || `fallback-id-${Math.random()}`;
             const args = genericInv.args || (genericInv.function ? genericInv.function.arguments : undefined);
             const state = genericInv.state;
@@ -910,10 +940,24 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     // ツール実行の検知（toolInvocationsから）
     if ((message as any).toolInvocations && Array.isArray((message as any).toolInvocations)) {
       for (const invocation of (message as any).toolInvocations) {
-        // 🔧 browser-sessionツール/browserSessionToolも検出対象に追加
-        if ((invocation.toolName === 'browser-automation-tool' || invocation.toolName === 'browser-session' || invocation.toolName === 'browserSessionTool') && invocation.result && onBrowserAutomationDetected) {
+        // 🔧 browser-sessionツール/browserSessionTool/gemini-computer-useも検出対象に追加
+        if ((invocation.toolName === 'browser-automation-tool' || invocation.toolName === 'browser-session' || invocation.toolName === 'browserSessionTool' || invocation.toolName === 'gemini-computer-use') && invocation.result && onBrowserAutomationDetected) {
           const result = invocation.result;
           console.log('[ChatMessage] Browser tool result detected:', result);
+          
+          // 🔧 **Gemini Computer Useツールの場合の特別処理**
+          if (invocation.toolName === 'gemini-computer-use' && result.sessionId && result.liveViewUrl) {
+            setTimeout(() => {
+              onBrowserAutomationDetected({
+                sessionId: result.sessionId,
+                replayUrl: result.replayUrl || result.liveViewUrl,
+                liveViewUrl: result.liveViewUrl,
+                pageTitle: result.pageTitle || '🤖 Gemini Computer Use - AIブラウザ自動化',
+                elementText: result.message || 'Gemini AIがブラウザ操作を実行中...'
+              });
+            }, 0);
+            break;
+          }
           
           // 🔧 **実行完了時の適切な通知**
           // 🌐 **URL変換処理を適用**
@@ -944,9 +988,23 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       for (const part of message.parts) {
         if (part.type === 'tool-invocation' && part.toolInvocation) {
           const { toolName, result } = part.toolInvocation;
-          // 🔧 browser-sessionツールも検出対象に追加
-          if ((toolName === 'browser-automation-tool' || toolName === 'browser-session') && result && onBrowserAutomationDetected) {
+          // 🔧 browser-sessionツール/gemini-computer-useも検出対象に追加
+          if ((toolName === 'browser-automation-tool' || toolName === 'browser-session' || toolName === 'gemini-computer-use') && result && onBrowserAutomationDetected) {
             console.log('[ChatMessage] Browser tool result detected from parts:', result);
+            
+            // 🔧 **Gemini Computer Useツールの場合の特別処理**
+            if (toolName === 'gemini-computer-use' && result.sessionId && result.liveViewUrl) {
+              setTimeout(() => {
+                onBrowserAutomationDetected({
+                  sessionId: result.sessionId,
+                  replayUrl: result.replayUrl || result.liveViewUrl,
+                  liveViewUrl: result.liveViewUrl,
+                  pageTitle: result.pageTitle || '🤖 Gemini Computer Use - AIブラウザ自動化',
+                  elementText: result.message || 'Gemini AIがブラウザ操作を実行中...'
+                });
+              }, 0);
+              break;
+            }
             
             // 🌐 **URL変換処理を適用**
             let processedLiveViewUrl = result.liveViewUrl;
@@ -978,10 +1036,24 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         // ツール名を特定するために対応するtool_callを探す
         const correspondingCall = message.tool_calls?.find(call => call.toolCallId === toolResult.toolCallId);
         
-        // 🔧 browser-sessionツールも検出対象に追加
-        if ((correspondingCall?.toolName === 'browser-automation-tool' || correspondingCall?.toolName === 'browser-session') && toolResult.result && onBrowserAutomationDetected) {
+        // 🔧 browser-sessionツール/gemini-computer-useも検出対象に追加
+        if ((correspondingCall?.toolName === 'browser-automation-tool' || correspondingCall?.toolName === 'browser-session' || correspondingCall?.toolName === 'gemini-computer-use') && toolResult.result && onBrowserAutomationDetected) {
           const result = toolResult.result;
           console.log('[ChatMessage] Browser tool result detected from tool_results:', result);
+          
+          // 🔧 **Gemini Computer Useツールの場合の特別処理**
+          if (correspondingCall?.toolName === 'gemini-computer-use' && result.sessionId && result.liveViewUrl) {
+            setTimeout(() => {
+              onBrowserAutomationDetected({
+                sessionId: result.sessionId,
+                replayUrl: result.replayUrl || result.liveViewUrl,
+                liveViewUrl: result.liveViewUrl,
+                pageTitle: result.pageTitle || '🤖 Gemini Computer Use - AIブラウザ自動化',
+                elementText: result.message || 'Gemini AIがブラウザ操作を実行中...'
+              });
+            }, 0);
+            break;
+          }
           
           // 🌐 **URL変換処理を適用**
           let processedLiveViewUrl = result.liveViewUrl;
@@ -1075,6 +1147,98 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       }
     }
   }, [message, onBrowserAutomationDetected]);
+
+  // 🔧 **toolCallStatesの変更を監視してgemini-computer-useツールを検出**
+  const detectedGeminiSessionsRef = useRef<Set<string>>(new Set());
+  
+  useEffect(() => {
+    if (!onBrowserAutomationDetected) return;
+
+    // toolCallStates内のgemini-computer-useツールを検出
+    Object.values(toolCallStates).forEach(toolState => {
+      if (
+        toolState.toolName === 'gemini-computer-use' &&
+        toolState.result?.sessionId &&
+        toolState.result?.liveViewUrl &&
+        toolState.status === 'success'
+      ) {
+        const sessionId = toolState.result.sessionId;
+        
+        // 既に検出済みのセッションはスキップ
+        if (detectedGeminiSessionsRef.current.has(sessionId)) {
+          return;
+        }
+
+        console.log('[ChatMessage] 🌐 Gemini Computer Use tool detected in toolCallStates:', {
+          sessionId: sessionId,
+          liveViewUrl: toolState.result.liveViewUrl,
+          status: toolState.status
+        });
+
+        // 検出済みとしてマーク
+        detectedGeminiSessionsRef.current.add(sessionId);
+
+        // 右側パネルを開くために親コンポーネントに通知
+        setTimeout(() => {
+          onBrowserAutomationDetected({
+            sessionId: sessionId,
+            replayUrl: toolState.result.replayUrl || toolState.result.liveViewUrl,
+            liveViewUrl: toolState.result.liveViewUrl,
+            pageTitle: toolState.result.pageTitle || '🤖 Gemini Computer Use - AIブラウザ自動化',
+            elementText: toolState.result.message || 'Gemini AIがブラウザ操作を実行中...'
+          });
+        }, 0);
+      }
+    });
+  }, [toolCallStates, onBrowserAutomationDetected]);
+
+  // 🔧 **Gemini Computer Useのライブビューを右側パネルで開く**
+  const dispatchedGeminiPreviewRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!onBrowserbasePreview) {
+      console.log('[ChatMessage] ⚠️ onBrowserbasePreview is not available');
+      return;
+    }
+
+    Object.values(toolCallStates).forEach(toolState => {
+      if (
+        toolState.toolName === 'gemini-computer-use' &&
+        toolState.result?.sessionId &&
+        toolState.result?.liveViewUrl
+      ) {
+        const sessionId = toolState.result.sessionId;
+
+        if (dispatchedGeminiPreviewRef.current.has(sessionId)) {
+          console.log('[ChatMessage] ⏭️ Already dispatched preview for session:', sessionId);
+          return;
+        }
+
+        dispatchedGeminiPreviewRef.current.add(sessionId);
+
+        console.log('[ChatMessage] 📺 Dispatching Browserbase preview for Gemini Computer Use:', {
+          sessionId,
+          liveViewUrl: toolState.result.liveViewUrl,
+          replayUrl: toolState.result.replayUrl,
+          status: toolState.status,
+          hasOnBrowserbasePreview: !!onBrowserbasePreview
+        });
+
+        // 即座に右側パネルを開く
+        try {
+          onBrowserbasePreview({
+            sessionId,
+            liveViewUrl: toolState.result.liveViewUrl,
+            replayUrl: toolState.result.replayUrl || toolState.result.liveViewUrl,
+            pageTitle: toolState.result.pageTitle || '🤖 Gemini Computer Use - AIブラウザ自動化'
+          });
+          console.log('[ChatMessage] ✅ Successfully called onBrowserbasePreview');
+        } catch (error) {
+          console.error('[ChatMessage] ❌ Error calling onBrowserbasePreview:', error);
+        }
+      }
+    });
+  }, [toolCallStates, onBrowserbasePreview]);
 
   const toggleSection = (id: string) => {
     setToolCallStates(prev => ({
@@ -1279,7 +1443,15 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 }));
                 console.log('Drag started for markdown image:', normalizedUrl);
               }}
-              onClick={() => window.open(normalizedUrl, '_blank')}
+              onClick={(e) => {
+                // 🔧 **GeminiライブビューURLの場合は別タブで開かない（右側パネルに埋め込むため）**
+                if (normalizedUrl.includes('gemini-live-view')) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  return;
+                }
+                window.open(normalizedUrl, '_blank');
+              }}
               onError={(e) => {
                 console.warn('Image failed to load:', {
                   url: normalizedUrl,
@@ -1382,37 +1554,70 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       const isMediaUrl = /\.(jpg|jpeg|png|gif|webp|svg|mp4|webm|ogg|mov|avi|mp3|wav|m4a|aac|flac)(\?|$)/i.test(url) ||
                         url.includes('/generated-');
       
+      // 🔧 **Gemini Computer UseのライブビューURLはリンクを無効化（右側パネルに埋め込むため）**
+      const isGeminiLiveViewUrl = url.includes('gemini-live-view') || url.includes('/gemini-live-view');
+      
       if (!isMediaUrl) {
         // Badge形式でリンクを表示 - シンプルなインライン要素として
-        parts.push(
-          <a
-            key={`badge-${match.index}`}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 mx-1 px-2.5 py-1 text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-200 hover:text-blue-800 transition-colors no-underline"
-            style={{
-              textDecoration: 'none',
-              verticalAlign: 'middle',
-            }}
-          >
-            <ExternalLink className="h-3 w-3 shrink-0" />
-            <span className="truncate" style={{ maxWidth: '200px' }}>{linkText}</span>
-          </a>
-        );
+        // GeminiライブビューURLの場合はリンクを無効化
+        if (isGeminiLiveViewUrl) {
+          parts.push(
+            <span
+              key={`badge-${match.index}`}
+              className="inline-flex items-center gap-1 mx-1 px-2.5 py-1 text-xs font-medium bg-green-100 text-green-700 border border-green-200 rounded-md"
+              style={{
+                verticalAlign: 'middle',
+              }}
+              title="ライブビューは右側パネルに表示されます"
+            >
+              <EyeIcon className="h-3 w-3 shrink-0" />
+              <span className="truncate" style={{ maxWidth: '200px' }}>ライブビュー（右側パネル）</span>
+            </span>
+          );
+        } else {
+          parts.push(
+            <a
+              key={`badge-${match.index}`}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 mx-1 px-2.5 py-1 text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-200 hover:text-blue-800 transition-colors no-underline"
+              style={{
+                textDecoration: 'none',
+                verticalAlign: 'middle',
+              }}
+            >
+              <ExternalLink className="h-3 w-3 shrink-0" />
+              <span className="truncate" style={{ maxWidth: '200px' }}>{linkText}</span>
+            </a>
+          );
+        }
       } else {
         // メディアURLの場合は通常のリンクとして表示
-        parts.push(
-          <a
-            key={`link-${match.index}`}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 hover:text-blue-800 underline"
-          >
-            {linkText}
-          </a>
-        );
+        // 🔧 **GeminiライブビューURLの場合はリンクを無効化**
+        if (isGeminiLiveViewUrl) {
+          parts.push(
+            <span
+              key={`link-${match.index}`}
+              className="text-green-600"
+              title="ライブビューは右側パネルに表示されます"
+            >
+              {linkText}
+            </span>
+          );
+        } else {
+          parts.push(
+            <a
+              key={`link-${match.index}`}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 hover:text-blue-800 underline"
+            >
+              {linkText}
+            </a>
+          );
+        }
       }
       
       lastIndex = match.index + fullMatch.length;
@@ -1955,6 +2160,27 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                         replayUrl={toolState.result.replayUrl}
                         liveViewUrl={toolState.result.liveViewUrl}
                         pageTitle="ブラウザセッション"
+                        autoOpenPreview={true}
+                        forcePanelOpen={false}
+                        onPreviewOpen={onPreviewOpen}
+                        onPreviewClose={onPreviewClose}
+                        onPreviewWidthChange={onPreviewWidthChange}
+                      />
+                    </div>
+                  </div>
+                ) : (toolState.toolName === 'gemini-computer-use' && toolState.result?.sessionId) ? (
+                  <div className="space-y-3">
+                    <pre className={`text-xs ${toolState.status === 'error' ? 'bg-red-50 text-red-700' : 'bg-black/5'} p-2 rounded-md overflow-auto max-h-96`}>
+                      {JSON.stringify(toolState.result, null, 2)}
+                    </pre>
+                    
+                    {/* Geminiライブビューを表示 */}
+                    <div className="pt-2">
+                      <BrowserOperationSidebar
+                        sessionId={toolState.result.sessionId}
+                        replayUrl={toolState.result.replayUrl}
+                        liveViewUrl={toolState.result.liveViewUrl}
+                        pageTitle="🤖 Gemini Computer Use - AIブラウザ自動化"
                         autoOpenPreview={true}
                         forcePanelOpen={false}
                         onPreviewOpen={onPreviewOpen}

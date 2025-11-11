@@ -416,6 +416,13 @@ export default function AppPage() {
     liveViewUrl?: string;
     pageTitle?: string;
   }) => {
+    console.log('[Page] 📺 handleBrowserbasePreview called:', {
+      sessionId: data.sessionId,
+      liveViewUrl: data.liveViewUrl,
+      replayUrl: data.replayUrl,
+      pageTitle: data.pageTitle
+    });
+
     setBrowserbaseToolState({
       isActive: true,
       sessionId: data.sessionId,
@@ -427,6 +434,8 @@ export default function AppPage() {
     setIsPreviewOpen(true);
     // ブラウザパネルを表示
     setShowBrowserPanel(true);
+    
+    console.log('[Page] ✅ Browser panel should be open now. showBrowserPanel:', true);
   }, []);
 
   // Browser Automation Tool実行検知時の処理
@@ -443,7 +452,13 @@ export default function AppPage() {
     let finalLiveViewUrl = data.liveViewUrl;
     if (!finalLiveViewUrl && data.sessionId && data.sessionId !== 'default-session' && !data.sessionId.startsWith('starting-')) {
       // セッションIDからライブビューURLを生成（実行開始時は除く）
-      finalLiveViewUrl = `https://www.browserbase.com/devtools-internal-compiled/index.html?sessionId=${data.sessionId}`;
+      // Gemini Computer Useの場合はlocalhostのURLをそのまま使用
+      if (data.sessionId.startsWith('gemini-')) {
+        const host = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+        finalLiveViewUrl = `${host}/gemini-live-view?sessionId=${data.sessionId}`;
+      } else {
+        finalLiveViewUrl = `https://www.browserbase.com/devtools-internal-compiled/index.html?sessionId=${data.sessionId}`;
+      }
       console.log('[Page] 🔧 Generated live view URL from sessionId:', finalLiveViewUrl);
     }
     
@@ -456,22 +471,24 @@ export default function AppPage() {
         isActive: true,
         sessionId: data.sessionId,
         replayUrl: data.replayUrl,
-        liveViewUrl: shouldPreserveLiveViewUrl ? prev.liveViewUrl : finalLiveViewUrl,
+        liveViewUrl: shouldPreserveLiveViewUrl ? prev.liveViewUrl : (finalLiveViewUrl || data.liveViewUrl),
         pageTitle: data.pageTitle,
         elementText: data.elementText,
         forcePanelOpen: true
       };
     });
     
-    // 🔧 **プレビューパネルのみ設定（ブラウザパネルは手動で開く）**
+    // 🔧 **プレビューパネルとブラウザパネルを開く**
     setIsPreviewOpen(true);
+    setShowBrowserPanel(true);
     
     console.log('[Page] ✅ Browser panel activated:', {
       showBrowserPanel: true,
       sessionId: data.sessionId,
-      liveViewUrl: finalLiveViewUrl,
+      liveViewUrl: finalLiveViewUrl || data.liveViewUrl,
       originalLiveViewUrl: data.liveViewUrl,
       isStarting: data.sessionId.startsWith('starting-'),
+      isGemini: data.sessionId.startsWith('gemini-'),
       timestamp: new Date().toISOString()
     });
   }, []);

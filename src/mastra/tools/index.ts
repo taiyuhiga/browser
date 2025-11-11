@@ -141,6 +141,9 @@ import { googleSlidesCreationTool } from './googleSlidesCreationTool';
 import { googleSheetsCreationTool } from './googleSheetsCreationTool';
 import { googleDocsCreationTool } from './googleDocsCreationTool';
 import { googleApiTestTool } from './googleApiTestTool';
+// Gemini Computer Use tools
+import { geminiComputerUseTool } from './geminiComputerUseTool';
+import { geminiScreenshotStreamTool } from './geminiScreenshotStreamTool';
 
 // Define the list of all tools
 export const allTools = [
@@ -184,6 +187,9 @@ export const allTools = [
   googleSheetsCreationTool,
   googleDocsCreationTool,
   googleApiTestTool,
+  // Gemini Computer Use tools
+  geminiComputerUseTool,
+  geminiScreenshotStreamTool,
 ];
 
 // Define the list of all tool names, handling both .name and .id properties
@@ -230,4 +236,7 @@ export {
   googleSheetsCreationTool,
   googleDocsCreationTool,
   googleApiTestTool,
+  // Gemini Computer Use tools
+  geminiComputerUseTool,
+  geminiScreenshotStreamTool,
 };

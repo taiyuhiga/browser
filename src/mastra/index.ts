@@ -25,6 +25,9 @@ import {
   googleSlidesCreationTool,
   googleSheetsCreationTool,
   googleDocsCreationTool,
+  // Gemini Computer Use tools
+  geminiComputerUseTool,
+  geminiScreenshotStreamTool,
   // Enhanced research tools removed for build stability
 } from './tools';
 // Deep Research workflow import removed
@@ -57,6 +60,9 @@ export const mastra = new Mastra({
     googleSlidesCreationTool,
     googleSheetsCreationTool,
     googleDocsCreationTool,
+    // Gemini Computer Use tools
+    geminiComputerUseTool,
+    geminiScreenshotStreamTool,
     // Enhanced research tools removed for build stability
   } as any,
   workflows: {

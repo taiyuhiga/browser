@@ -21,7 +21,10 @@ import {
   githubListIssuesTool,
   visualSlideEditorTool,
   googleDocsCreationTool,
-  googleSheetsCreationTool
+  googleSheetsCreationTool,
+  // Gemini Computer Use tools
+  geminiComputerUseTool,
+  geminiScreenshotStreamTool,
 } from '../tools'; // Import all tools
 import { browserSessionTool } from '../tools/browserSessionTool';
 import { browserGotoTool } from '../tools/browserGotoTool';
@@ -114,7 +117,8 @@ export async function createSlideCreatorAgent(provider: string = 'gemini', model
 - \`imagen4GenerationTool\`: GoogleのImagen 4モデルを使用して詳細強化された高品質画像を生成
 - \`graphicRecordingTool\`: 視覚的要素を含むタイムライン基盤のグラフィックレコーディング（グラレコ）を作成
 - \`minimaxTTSTool\`: MiniMax T2A Large v2 APIを使用して、100以上の音声オプション、感情制御、詳細パラメータ調整で高品質音声を生成
-- ブラウザ自動化ツール（原子操作）：
+- **geminiComputerUseTool（最重要）**: AI駆動のブラウザ自動化。YouTube、Google、あらゆるウェブサイトで使用可能。ユーザーが「YouTubeで検索」「ブラウザで開いて」などと言った場合、必ずこのツールを使用してください。
+- ブラウザ自動化ツール（原子操作 - Browserbase）：
   - \`browserSessionTool\`: ライブビューURLで新しいブラウザセッションを作成（メタデータ、ビューポートプリセット対応）
   - \`browserGotoTool\`: 特定のURLにナビゲート
   - \`browserActTool\`: 自然言語指示を使用してアクションを実行
@@ -122,8 +126,6 @@ export async function createSlideCreatorAgent(provider: string = 'gemini', model
   - \`browserObserveTool\`: 要素を観察して可能なアクションを提案
   - \`browserWaitTool\`: 指定した時間待機
   - \`browserScreenshotTool\`: フォーマット/品質オプションで高品質スクリーンショットを撮影（PNG/JPEG/WebP、CDP対応）
-
-
   - \`browserCloseTool\`: ブラウザセッションを閉じる
   - \`browserCaptchaDetectTool\`: CAPTCHAを検出して解決を待機
 - 拡張ブラウザツール（高度な操作）：
@@ -216,26 +218,16 @@ export async function createSlideCreatorAgent(provider: string = 'gemini', model
 - ログイン情報が保存されたときは常にユーザーに通知
 - 将来のセッションの効率のために保存されたコンテキストの使用を提案
 
-### **重要：Googleサービス制限**
-ブラウザ自動化ツールを使用する際は、厳格な自動化ポリシーとアンチボット対策により、Googleサービスの自動化を**必ず**避けてください。これには以下が含まれますが、これらに限定されません：
+### **重要：ブラウザ自動化ツールの選択**
 
-**禁止されているGoogleサービス：**
-- Google検索（google.com、google.co.jpなど）
-- Gmail（mail.google.com）
-- Google Drive（drive.google.com）
-- Google Docs/Sheets/Slides（docs.google.com、sheets.google.com、slides.google.com）
-- YouTube（youtube.com）- 自動化されたインタラクション用
-- Google Maps（maps.google.com）- 自動化されたデータ抽出用
-- Googleショッピング（shopping.google.com）
-- Google画像（images.google.com）
-- その他のGoogle所有プロパティ
+**geminiComputerUseTool（推奨）**：
+- **AI駆動の自律ブラウザ自動化ツール**。Gemini AIが画面を見て判断しながら操作します。
+- **YouTube、Google、あらゆるウェブサイトで使用可能**。ユーザーが所有するツールなので、利用規約の制限はありません。
+- ユーザーが「YouTubeで検索」「ブラウザで開いて」などと言った場合、**必ずgeminiComputerUseToolを使用**してください。
+- このツールはGoogleサービスを含むすべてのウェブサイトで使用できます。
 
-**推奨される代替手段：**
-- ウェブ検索用：代わりに\`webSearchTool\`または\`grokXSearchTool\`を使用
-- メール用：Outlook、Yahoo、ProtonMailなどの代替メールサービスを使用
-- ドキュメント作成用：Microsoft Office Online、Notion、またはその他のドキュメントサービスなどの代替プラットフォームを使用
-- 動画コンテンツ用：Vimeo、Dailymotion、またはその他の動画サービスなどの代替プラットフォームを使用
-- 地図用：OpenStreetMap、Bing Maps、またはその他のマッピングサービスを使用
+**browserSessionTool（Browserbase）**：
+- クラウドベースのブラウザ自動化。Googleサービスは避けてください。
 
 **安全な自動化対象：**
 - Eコマースウェブサイト（Amazon、eBayなど）
@@ -352,7 +344,10 @@ export async function createSlideCreatorAgent(provider: string = 'gemini', model
       imagen4GenerationTool, // Register the Imagen 4 generation tool
       graphicRecordingTool, // Register the graphic recording tool
       minimaxTTSTool, // Register the MiniMax TTS tool
-      // Browser automation tools (atomic operations)
+      // Gemini Computer Use (AI-powered browser automation - PRIMARY for YouTube/Google)
+      geminiComputerUseTool, // AI-powered browser automation - use for YouTube, Google, any website
+      geminiScreenshotStreamTool, // Get screenshots from Gemini Computer Use session
+      // Browser automation tools (atomic operations - Browserbase)
       browserSessionTool, // Create browser session with metadata/viewport support
       browserGotoTool, // Navigate to URL
       browserActTool, // Perform actions

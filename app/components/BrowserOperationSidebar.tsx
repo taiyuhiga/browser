@@ -81,7 +81,8 @@ export function BrowserOperationSidebar({
   // 🔧 **参考実装と同じ即座表示ロジック**
   useEffect(() => {
     // 🌐 **有効なURLがあれば即座に表示（参考実装と同じ）**
-    if (liveViewUrl && liveViewUrl.startsWith('https://') && !liveViewUrl.includes('#')) {
+    // http://とhttps://の両方を許可（Gemini Computer Useはlocalhostでhttpを使用）
+    if (liveViewUrl && (liveViewUrl.startsWith('https://') || liveViewUrl.startsWith('http://')) && !liveViewUrl.includes('#')) {
       // console.log('[BrowserOperationSidebar] ✅ Valid live view URL detected:', liveViewUrl);
       setConnectionStatus('connected');
       setViewMode('live');
@@ -92,7 +93,7 @@ export function BrowserOperationSidebar({
       //   sessionId,
       //   timestamp: new Date().toISOString()
       // });
-    } else if (replayUrl && replayUrl.startsWith('https://') && !replayUrl.includes('#')) {
+    } else if (replayUrl && (replayUrl.startsWith('https://') || replayUrl.startsWith('http://')) && !replayUrl.includes('#')) {
       // console.log('[BrowserOperationSidebar] ✅ Valid replay URL detected:', replayUrl);
       setConnectionStatus('connected'); // replayも接続済みとして扱う
       setViewMode('replay');
@@ -258,7 +259,7 @@ export function BrowserOperationSidebar({
               <p className="text-sm text-gray-600">セッションが終了しました</p>
             </div>
           </div>
-        ) : currentUrl && (currentUrl.startsWith('https://') || useManualUrl) && !currentUrl.includes('#') ? (
+        ) : currentUrl && ((currentUrl.startsWith('https://') || currentUrl.startsWith('http://')) || useManualUrl) && !currentUrl.includes('#') ? (
           <div className="w-full h-full relative">
             {/* 🔧 **シンプルなiframe表示（手動URL対応）** */}
             <iframe
