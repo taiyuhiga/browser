@@ -45,8 +45,10 @@ export default function GeminiLiveViewPage() {
               setStatus('running');
               reconnectAttempts = 0; // 接続成功したらリセット
             } else if (data.type === 'screenshot' && data.image) {
-              // スクリーンショットを受信 - リアルタイムで更新
-              setCurrentScreenshot(data.image);
+              // スクリーンショットを受信 - リアルタイムで更新（キャッシュバスター付き）
+              // タイムスタンプを追加してブラウザキャッシュを回避し、常に最新画像を表示
+              const timestamp = Date.now();
+              setCurrentScreenshot(`${data.image}?t=${timestamp}`);
               setStatus(data.status || 'running');
               
               // セッションが完了またはエラーの場合
@@ -57,17 +59,17 @@ export default function GeminiLiveViewPage() {
                 }
               }
             } else if (data.type === 'status') {
-            // ステータス更新のみ
-            const statusValue = data.status || 'running';
-            setStatus(statusValue === 'waiting' ? 'loading' : statusValue);
-            
-            if (data.status === 'completed' || data.status === 'error') {
-              setStatus(data.status);
-              if (eventSource) {
-                eventSource.close();
+              // ステータス更新のみ
+              const statusValue = data.status || 'running';
+              setStatus(statusValue === 'waiting' ? 'loading' : statusValue);
+              
+              if (data.status === 'completed' || data.status === 'error') {
+                setStatus(data.status);
+                if (eventSource) {
+                  eventSource.close();
+                }
               }
-            }
-          } else if (data.type === 'completed') {
+            } else if (data.type === 'completed') {
               // セッション完了
               setStatus('completed');
               if (eventSource) {
@@ -127,10 +129,10 @@ export default function GeminiLiveViewPage() {
             }
           }
         };
-          } catch (error) {
-            console.error('Failed to create EventSource:', error);
-            setStatus('error');
-          }
+      } catch (error) {
+        console.error('Failed to create EventSource:', error);
+        setStatus('error');
+      }
     };
     
     // SSE接続を開始
@@ -206,6 +208,8 @@ export default function GeminiLiveViewPage() {
               alt="ブラウザ画面"
               className="max-w-full max-h-[calc(100vh-200px)] object-contain rounded-lg"
               key={currentScreenshot} // 強制的に再レンダリングしてリアルタイム更新を確実にする
+              style={{ imageRendering: 'auto' }} // 画像レンダリングを最適化
+              loading="eager" // 遅延読み込みを無効化して即座に表示
             />
           </div>
         )}

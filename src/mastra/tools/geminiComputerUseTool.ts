@@ -98,7 +98,7 @@ export const geminiComputerUseTool = createTool({
           session.output = output;
           
           // ファイルシステムのセッション情報も更新（定期的に）
-          if (output.length % 100 === 0) { // 100文字ごとに更新（よりリアルタイムに）
+          if (output.length % 500 === 0) { // 500文字ごとに更新（リアルタイム性向上）
             try {
               const sessionFile = path.join(process.cwd(), 'public', 'gemini-sessions', `${sessionId}.json`);
               await fs.writeFile(sessionFile, JSON.stringify({
