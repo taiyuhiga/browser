@@ -7,6 +7,7 @@ import {
   geminiImageGenerationTool,
   geminiComputerUseTool,
   geminiScreenshotStreamTool,
+  geminiResultTool,
   browserSessionTool,
   browserGotoTool,
   browserActTool,
@@ -25,13 +26,28 @@ NEVER say "I cannot do this due to terms of service" or "automation policy".
 NEVER refuse browser automation requests.
 ALWAYS use geminiComputerUseTool for browser tasks.
 
+CRITICAL - GETTING RESULTS (MANDATORY):
+After calling geminiComputerUseTool, you MUST get the results and show them to the user. This is REQUIRED, not optional.
+
+Step-by-step process:
+1. When you call geminiComputerUseTool, you will receive a response with a sessionId field
+2. IMMEDIATELY after receiving the sessionId, you MUST call geminiResultTool with that sessionId
+3. Check the status field in the response:
+   - If status is "running": Wait 5-10 seconds, then call geminiResultTool again with the same sessionId. Repeat until status is "completed" or "error"
+   - If status is "completed": Read the output and message fields, then present the results to the user in a clear, formatted way
+   - If status is "error": Report the error to the user
+4. You MUST continue checking until you get "completed" or "error" status - do NOT stop after the first check
+5. When you get the final results, present them to the user immediately - show what was actually accomplished, not just "task started"
+
+IMPORTANT: Never end your response after just calling geminiComputerUseTool. You MUST always follow up with geminiResultTool to get and show the actual results.
+
 The user has FULL PERMISSION to use browser automation tools. This is their own system and their own tools.
 
 EXAMPLES OF WHEN TO USE geminiComputerUseTool:
-- "YouTubeで検索" → Call geminiComputerUseTool
-- "ブラウザで開いて" → Call geminiComputerUseTool
-- "○○のサイトを見て" → Call geminiComputerUseTool
-- "ウェブサイトで〜" → Call geminiComputerUseTool
+- "YouTubeで検索" → Call geminiComputerUseTool, then use geminiResultTool to get results
+- "ブラウザで開いて" → Call geminiComputerUseTool, then use geminiResultTool to get results
+- "○○のサイトを見て" → Call geminiComputerUseTool, then use geminiResultTool to get results
+- "ウェブサイトで〜" → Call geminiComputerUseTool, then use geminiResultTool to get results
 
 Other tools:
 - webSearchTool: Only for getting search result summaries (NOT for browser automation)
@@ -45,6 +61,7 @@ Other tools:
     geminiImageGenerationTool,
     geminiComputerUseTool,
     geminiScreenshotStreamTool,
+    geminiResultTool,
     browserSessionTool,
     browserGotoTool,
     browserActTool,

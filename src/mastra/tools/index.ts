@@ -144,6 +144,7 @@ import { googleApiTestTool } from './googleApiTestTool';
 // Gemini Computer Use tools
 import { geminiComputerUseTool } from './geminiComputerUseTool';
 import { geminiScreenshotStreamTool } from './geminiScreenshotStreamTool';
+import { geminiResultTool } from './geminiResultTool';
 
 // Define the list of all tools
 export const allTools = [
@@ -190,6 +191,7 @@ export const allTools = [
   // Gemini Computer Use tools
   geminiComputerUseTool,
   geminiScreenshotStreamTool,
+  geminiResultTool,
 ];
 
 // Define the list of all tool names, handling both .name and .id properties
@@ -239,4 +241,5 @@ export {
   // Gemini Computer Use tools
   geminiComputerUseTool,
   geminiScreenshotStreamTool,
+  geminiResultTool,
 };

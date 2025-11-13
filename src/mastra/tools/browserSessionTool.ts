@@ -87,7 +87,6 @@ export const browserSessionTool = createTool({
           if (metadataString.length > 512) {
             throw new Error(`Metadata too large: ${metadataString.length} chars (max 512). Consider using string values for better query support.`);
           }
-          console.log(`📊 Metadata set: ${metadataString.length} chars`);
         } catch (error) {
           throw new Error(`Invalid metadata: Must be JSON-serializable object. ${error instanceof Error ? error.message : ''}`);
         }
@@ -104,13 +103,11 @@ export const browserSessionTool = createTool({
           if (preset) {
             viewportConfig = { width: preset.width, height: preset.height };
             appliedViewport = { width: preset.width, height: preset.height, preset: context.viewport };
-            console.log(`📱 Viewport preset: ${context.viewport} (${preset.width}x${preset.height} - ${preset.description})`);
           }
         } else {
           // カスタム設定
           viewportConfig = { width: context.viewport.width, height: context.viewport.height };
           appliedViewport = { width: context.viewport.width, height: context.viewport.height };
-          console.log(`📱 Custom viewport: ${context.viewport.width}x${context.viewport.height}`);
         }
       }
       
@@ -128,7 +125,6 @@ export const browserSessionTool = createTool({
       });
       
       const sessionId = session.id;
-      console.log(`✅ セッション作成完了: ${sessionId}`);
       
       // セッション設定を保存
       if (context.browserSettings || context.proxies) {
@@ -140,7 +136,7 @@ export const browserSessionTool = createTool({
         });
       }
       if (context.proxies) {
-        console.log('🌐 プロキシ: 有効');
+        // プロキシ有効
       }
       
       // デバッグURLを即座に取得
@@ -159,8 +155,6 @@ export const browserSessionTool = createTool({
       
       const replayUrl = `https://www.browserbase.com/sessions/${sessionId}`;
       
-      console.log(`🌐 ライブビューURL: ${liveViewUrl}`);
-      
       // 🚀 **ブラウザでカスタムイベントを発行**
       if (typeof window !== 'undefined') {
         const event = new CustomEvent('browserAutomationLiveViewReady', {
@@ -173,7 +167,6 @@ export const browserSessionTool = createTool({
           }
         });
         window.dispatchEvent(event);
-        console.log('🚀 browserAutomationLiveViewReady イベント発行:', { sessionId, liveViewUrl });
       }
       
       return {
@@ -200,7 +193,6 @@ export const browserSessionTool = createTool({
         }`,
       };
     } catch (error) {
-      console.error('Browser session creation error:', error);
       throw error;
     }
   },

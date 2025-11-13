@@ -111,12 +111,6 @@ export async function GET(req: NextRequest) {
           // セッションが見つかったら、待機カウンターをリセット
           if (!sessionFound) {
             sessionFound = true;
-            console.log(`✅ Session found: ${sessionId}`);
-            send(JSON.stringify({
-              type: 'status',
-              status: 'running',
-              message: 'セッションが見つかりました。スクリーンショットを取得中...',
-            }));
           }
           waitForSessionAttempts = 0;
           

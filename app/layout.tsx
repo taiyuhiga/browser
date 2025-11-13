@@ -33,7 +33,7 @@ export default function RootLayout({
                        process.env.NEXT_PUBLIC_STAGEWISE_ENABLED === 'true';
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

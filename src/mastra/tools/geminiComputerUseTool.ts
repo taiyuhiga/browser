@@ -41,9 +41,6 @@ export const geminiComputerUseTool = createTool({
       // Generate session ID
       const sessionId = `gemini-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
       
-      console.log(`🤖 Starting Gemini Computer Use session: ${sessionId}`);
-      console.log(`Query: ${query}`);
-      
       // Prepare output directory for screenshots
       const outputDir = path.join(process.cwd(), 'public', 'gemini-screenshots', sessionId);
       await fs.mkdir(outputDir, { recursive: true });
@@ -90,7 +87,6 @@ export const geminiComputerUseTool = createTool({
       geminiProcess.stdout?.on('data', async (data) => {
         const text = data.toString();
         output += text;
-        console.log('[Gemini] ' + text.trim());
         
         // セッションの出力をリアルタイムで更新
         const session = geminiSessions.get(sessionId);
@@ -122,7 +118,6 @@ export const geminiComputerUseTool = createTool({
       
       geminiProcess.stderr?.on('data', (data) => {
         errorOutput += data.toString();
-        console.error('[Gemini Error] ' + data.toString().trim());
       });
       
       // Store session info
@@ -145,9 +140,8 @@ export const geminiComputerUseTool = createTool({
           output: '',
           createdAt: new Date().toISOString(),
         }), 'utf-8');
-        console.log(`💾 Session info saved to: ${sessionFile}`);
       } catch (error) {
-        console.error('Failed to save session info to file:', error);
+        // エラーは無視
       }
       
       // Don't wait for completion - return immediately with live view URL
@@ -160,7 +154,6 @@ export const geminiComputerUseTool = createTool({
         if (session) {
           session.status = code === 0 ? 'completed' : 'error';
           session.output = output;
-          console.log(`✅ Gemini session ${sessionId} completed with code ${code}`);
           
           // ファイルシステムのセッション情報も更新
           try {
@@ -172,7 +165,7 @@ export const geminiComputerUseTool = createTool({
               createdAt: new Date().toISOString(),
             }), 'utf-8');
           } catch (error) {
-            console.error('Failed to update session info file:', error);
+            // エラーは無視
           }
         }
       });
@@ -189,12 +182,13 @@ export const geminiComputerUseTool = createTool({
 
 タスク: ${query}
 
+セッションID: ${sessionId}
 🔗 ライブビュー: ${liveViewUrl}
-AIがブラウザ操作を実行している様子をリアルタイムで確認できます。`,
+
+⚠️ IMPORTANT: このタスクはバックグラウンドで実行中です。結果を取得するには、geminiResultToolをこのsessionIdで呼び出してください。タスクが完了するまで数回チェックする必要がある場合があります。`,
         output: output.substring(0, 500),
       };
     } catch (error) {
-      console.error('Gemini Computer Use error:', error);
       return {
         success: false,
         sessionId: '',

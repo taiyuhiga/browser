@@ -227,13 +227,7 @@ export default function GeminiLiveViewPage() {
         )}
       </div>
 
-      {/* Agent Output */}
-      {output && (
-        <div className="absolute top-16 right-5 max-w-xs bg-white/95 backdrop-blur-sm p-3 rounded-lg shadow-lg text-xs max-h-[calc(100vh-200px)] overflow-y-auto">
-          <div className="font-semibold mb-2 text-gray-800">🤖 AIエージェントログ</div>
-          <div className="font-mono text-gray-600 whitespace-pre-wrap">{output}</div>
-        </div>
-      )}
+      {/* Agent Output - 非表示 */}
 
       {/* Session Info */}
       <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 bg-black/80 text-white px-4 py-2 rounded-full text-xs backdrop-blur-sm">

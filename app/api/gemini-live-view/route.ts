@@ -151,7 +151,6 @@ export async function GET(req: NextRequest) {
     <div id="loading" class="loading">
       <div class="loading-spinner"></div>
       <p>Gemini AIがブラウザを操作しています...</p>
-      <p style="margin-top: 10px; font-size: 14px;">スクリーンショットを取得中...</p>
     </div>
     <div class="screen-wrapper" style="display: none;">
       <img id="screen" alt="ブラウザ画面" />
@@ -159,7 +158,6 @@ export async function GET(req: NextRequest) {
   </div>
 
   <div class="agent-output" id="agent-output" style="display: none;">
-    <div style="font-weight: 600; margin-bottom: 8px;">🤖 AIエージェントログ</div>
     <div id="output-content" style="font-family: monospace; font-size: 11px; color: #666;"></div>
   </div>
 
@@ -229,11 +227,7 @@ export async function GET(req: NextRequest) {
               statusText.textContent = '🤖 AI実行中';
             }
             
-            // AIエージェントの出力を表示
-            if (data.output) {
-              agentOutput.style.display = 'block';
-              outputContent.textContent = data.output;
-            }
+            // AIエージェントの出力は非表示
           } else if (data.type === 'status') {
             // ステータス更新のみ
             if (data.status === 'completed') {
@@ -252,10 +246,7 @@ export async function GET(req: NextRequest) {
               }
             }
             
-            if (data.output) {
-              agentOutput.style.display = 'block';
-              outputContent.textContent = data.output;
-            }
+            // AIエージェントの出力は非表示
           } else if (data.type === 'completed') {
             // セッション完了
             statusText.textContent = '✅ 完了';

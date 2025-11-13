@@ -25,6 +25,7 @@ import {
   // Gemini Computer Use tools
   geminiComputerUseTool,
   geminiScreenshotStreamTool,
+  geminiResultTool,
 } from '../tools'; // Import all tools
 import { browserSessionTool } from '../tools/browserSessionTool';
 import { browserGotoTool } from '../tools/browserGotoTool';
@@ -347,6 +348,7 @@ export async function createSlideCreatorAgent(provider: string = 'gemini', model
       // Gemini Computer Use (AI-powered browser automation - PRIMARY for YouTube/Google)
       geminiComputerUseTool, // AI-powered browser automation - use for YouTube, Google, any website
       geminiScreenshotStreamTool, // Get screenshots from Gemini Computer Use session
+      geminiResultTool, // Check completion and fetch final results
       // Browser automation tools (atomic operations - Browserbase)
       browserSessionTool, // Create browser session with metadata/viewport support
       browserGotoTool, // Navigate to URL

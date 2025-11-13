@@ -28,6 +28,7 @@ import {
   // Gemini Computer Use tools
   geminiComputerUseTool,
   geminiScreenshotStreamTool,
+  geminiResultTool,
   // Enhanced research tools removed for build stability
 } from './tools';
 // Deep Research workflow import removed
@@ -63,6 +64,7 @@ export const mastra = new Mastra({
     // Gemini Computer Use tools
     geminiComputerUseTool,
     geminiScreenshotStreamTool,
+    geminiResultTool,
     // Enhanced research tools removed for build stability
   } as any,
   workflows: {

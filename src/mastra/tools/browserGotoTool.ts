@@ -44,7 +44,6 @@ export const browserGotoTool = createTool({
         
         // 保存されたセッション設定を取得
         const settings = sessionSettings.get(sessionId);
-        console.log(`🔧 セッション設定を適用中: ${sessionId}`, settings);
         
         stagehand = new Stagehand({
           browserbaseSessionID: sessionId,
@@ -62,16 +61,15 @@ export const browserGotoTool = createTool({
         stagehandInstances.set(sessionId, stagehand);
         
         if (settings?.proxies) {
-          console.log('🌐 Stagehand初期化: プロキシ有効');
+          // プロキシ有効
         }
         if (settings?.solveCaptchas !== false) {
-          console.log('🔓 Stagehand初期化: CAPTCHA自動解決有効');
+          // CAPTCHA自動解決有効
         }
       }
       
       const page = stagehand.page;
       
-      console.log(`🌐 Navigating to: ${url}`);
       await page.goto(url, { waitUntil, timeout });
       
       // ナビゲーション後の情報を取得
@@ -79,20 +77,10 @@ export const browserGotoTool = createTool({
       const title = await page.title();
       
       // CAPTCHA自動検出・解決
-      console.log('🔍 ページ読み込み後のCAPTCHA検出を実行中...');
       const captchaResult = await detectAndSolveCaptcha(sessionId, 30000);
-      
-      if (captchaResult.detected) {
-        console.log(`🔓 ${captchaResult.message}`);
-        if (!captchaResult.solved) {
-          console.warn('⚠️ CAPTCHA解決が継続中です');
-        }
-      }
       
       // Get a simplified accessibility tree focusing on interactive elements
       const accessibilityTree = await page.accessibility.snapshot({ interestingOnly: true });
-      
-      console.log(`✅ Navigation completed: ${title}`);
       
       const output = {
         success: true,
@@ -105,10 +93,8 @@ export const browserGotoTool = createTool({
         captchaDuration: captchaResult.duration,
       };
       
-      console.log('--- BROWSER GOTO TOOL OUTPUT ---', JSON.stringify(output, null, 2));
       return output;
     } catch (error) {
-      console.error('Navigation error:', error);
       return {
         success: false,
         url: context.url,
